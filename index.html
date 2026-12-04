@@ -83,6 +83,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;padding:6px 0}
 .acc[aria-expanded=true]{border-color:var(--green)}
 .acc b{color:var(--green);font-size:18px;line-height:1}
 .drop{display:flex;flex-direction:column;gap:8px;padding-left:10px;min-width:0}
+.setrow input::placeholder{color:var(--mute);opacity:.6;font-style:italic}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);border-radius:8px;padding:10px 14px;z-index:30;text-align:center;font-size:14px}
 </style>
 <div id="app"></div>
@@ -210,6 +211,17 @@ function nextRoutine(){
   return last?l[(l.findIndex(r=>r.id===last.routineId)+1)%l.length]:l[0];
 }
 const prev=(exId,before=Infinity)=>{for(const s of sorted()){if(s.start>=before)continue;const e=s.ex.find(x=>x.exId===exId);if(e)return{s,e}}return null};
+function lastRef(exId,routineId){
+  if(routineId)for(const s of sorted()){if(s.routineId!==routineId)continue;const e=s.ex.find(x=>x.exId===exId);if(e)return{s,e}}
+  return prev(exId);
+}
+/* valores fantasma: mesma posição entre as séries do mesmo tipo (aquecimento ou efetiva) */
+function ghost(e,i){
+  const p=lastRef(e.exId,S.current.routineId),none={load:'',reps:'',rir:'',rpe:''};if(!p)return none;
+  const warm=e.sets[i].warm,n=e.sets.slice(0,i).filter(t=>t.warm===warm).length,o=p.e.sets.filter(t=>t.warm===warm)[n];if(!o)return none;
+  const f=v=>v===''?'':String(Math.round(v*100)/100).replace('.',','),u=S.current.unit;
+  return{load:f(o.load===''?'':p.s.unit===u?o.load:u==='kg'?o.load*0.45359237:o.load/0.45359237),reps:f(o.reps),rir:f(o.rir),rpe:f(o.rpe)};
+}
 const setText=(s,e,t)=>`${t.warm?'Aquec. ':''}${e.mode==='corpo'?'PC + ':e.mode==='assist'?'assist. ':''}${fmt(t.load||0)} ${s.unit} × ${t.reps}${e.unilateral?' por lado':''}${t.rir===''?'':' · RIR '+fmt(t.rir)}${t.rpe===''?'':' · RPE '+fmt(t.rpe)}${t.rest===''?'':' · intervalo '+clock(t.rest)}`;
 const planList=r=>r.items.length?r.items.map(i=>`<div class="row between"><span class="grow">${esc(ex(i.exId)?.name)}</span><span class="mute">${i.sets} × ${i.repMin}–${i.repMax}</span></div>`).join(''):'<span class="mute">Nenhum exercício ainda.</span>';
 const sessRow=s=>`<button class="item" data-act="nav" data-a="sessao-${s.id}"><span class="grow">${esc(s.routineName)}<br><span class="mute">${date(s.start)} · ${hour(s.start)} · ${clock((s.end-s.start)/1000)} · ${eff(s)} séries efetivas · ${fmt(vol(s))} ${S.settings.unit}</span></span></button>`;
@@ -425,11 +437,11 @@ function liveView(){
   const c=S.current;
   return top('Treino em andamento',`<span class="tag" id="elapsed">${clock((Date.now()-c.start)/1000)}</span>`)+`<p class="mute">${esc(c.routineName)} · ${date(c.start)} às ${hour(c.start)}</p>
   <label>Peso corporal hoje (${c.unit}, opcional)<input id="s-bw" data-f="bw" inputmode="decimal" value="${esc(c.bw)}"></label><div class="stack" style="margin-top:12px">
-  ${c.ex.map(e=>{const p=prev(e.exId);let n=0;return`<div class="card stack"><div class="row between"><h3 class="grow">${esc(e.name)}</h3>${btn('xDel','Tirar','sm danger',e.key)}</div>
-  ${e.plan?`<span class="mute">Plano: ${esc(e.plan)}</span>`:''}<span class="mute">${p?`Anterior (${date(p.s.start)}):<br>${p.e.sets.map(t=>setText(p.s,p.e,t)).join('<br>')}${p.e.notes?'<br>Obs.: '+esc(p.e.notes):''}`:'Sem registro anterior.'}</span>
+  ${c.ex.map(e=>{const p=lastRef(e.exId,c.routineId);let n=0;return`<div class="card stack"><div class="row between"><h3 class="grow">${esc(e.name)}</h3>${btn('xDel','Tirar','sm danger',e.key)}</div>
+  ${e.plan?`<span class="mute">Plano: ${esc(e.plan)}</span>`:''}${p?`<span class="mute">Em cinza: treino de ${date(p.s.start)}${p.s.routineId===c.routineId&&c.routineId?'':' ('+esc(p.s.routineName)+')'}.${p.e.notes?'<br>Obs.: '+esc(p.e.notes):''}</span>`:'<span class="mute">Sem registro anterior.</span>'}
   <span class="mute">${MODES[e.mode]}${e.unilateral?' · reps por lado':''}</span>${(()=>{const x=suggestion(e.exId);return x&&S.decisions[e.exId]?.session!==x.session?`<span>Sugestão: ${x.label.toLowerCase()} para ${fmt(x.load)} ${S.settings.unit}</span><div class="row">${btn('accept','Aceitar','primary sm',e.exId,e.key)}${btn('ignore','Ignorar','sm',e.exId)}</div>`:''})()}
   <div class="setrow head"><span>Série</span><span>${e.mode==='corpo'?'Extra':e.mode==='assist'?'Assist.':'Carga'} ${c.unit}</span><span>Reps</span><span>RIR</span><span>RPE</span><span>Feita</span></div>
-  ${e.sets.map((t,i)=>`<div class="setrow${t.done?' done':''}">${btn('warm',t.warm?'Aq':++n,'',e.key,i)}${['load','reps','rir','rpe'].map(k=>`<input id="s-${e.key}-${i}-${k}" data-f="${k}" data-k="${e.key}" data-i="${i}" inputmode="decimal" autocomplete="off" aria-label="${{load:'Carga',reps:'Repetições',rir:'RIR',rpe:'RPE'}[k]}, linha ${i+1}" value="${esc(t[k])}">`).join('')}${btn('done','✓',t.done?'primary':'',e.key,i)}</div>`).join('')}
+  ${e.sets.map((t,i)=>`<div class="setrow${t.done?' done':''}">${btn('warm',t.warm?'Aq':++n,'',e.key,i)}${['load','reps','rir','rpe'].map(k=>`<input id="s-${e.key}-${i}-${k}" data-f="${k}" data-k="${e.key}" data-i="${i}" inputmode="decimal" autocomplete="off" aria-label="${{load:'Carga',reps:'Repetições',rir:'RIR',rpe:'RPE'}[k]}, linha ${i+1}" placeholder="${esc(ghost(e,i)[k])}" value="${esc(t[k])}">`).join('')}${btn('done','✓',t.done?'primary':'',e.key,i)}</div>`).join('')}
   <div class="row">${btn('sAdd','+ Série','sm',e.key)}${btn('sDel','− Última série','sm',e.key)}</div>
   <textarea id="s-${e.key}-notes" data-f="notes" data-k="${e.key}" rows="1" placeholder="Observações do exercício" aria-label="Observações do exercício">${esc(e.notes)}</textarea></div>`}).join('')}
   ${btn('pick','Adicionar exercício')}<p class="mute">Toque no número da série para marcá-la como aquecimento (Aq).</p><textarea id="s-notes" data-f="notes" rows="2" placeholder="Observações do treino" aria-label="Observações do treino">${esc(c.notes)}</textarea>${btn('finish','Finalizar e salvar','primary')}${btn('discard','Descartar treino','danger')}</div>`;
@@ -539,7 +551,7 @@ const blankSet=(warm=false)=>({warm,load:'',reps:'',rir:'',rpe:'',done:false,at:
 function liveEx(exId,i){
   const e=ex(exId),p=prev(exId),w=p?working(p.e):[];
   const d=S.decisions[exId],acc=d&&d.accept&&p&&d.session===p.s.id?conv(d.load,d.unit):null;
-  const sets=Array.from({length:i?i.sets:3},(_,n)=>{const t=blankSet(),o=w[n]||w[w.length-1],l=acc??(o&&o.load!==''?conv(o.load,p.s.unit):null);if(l!==null)t.load=String(Math.round(l*100)/100).replace('.',',');return t});
+  const sets=Array.from({length:i?i.sets:3},()=>{const t=blankSet(),l=acc;if(l!==null)t.load=String(Math.round(l*100)/100).replace('.',',');return t});
   return{key:uid(),exId,name:e.name,group:e.group,secondary:[...e.secondary],mode:e.mode,unilateral:e.unilateral,notes:'',goal:i?{sets:i.sets,repMin:i.repMin,repMax:i.repMax,effortType:i.effortType,effort:i.effort}:null,target:i?i.rest:S.settings.rest,plan:i?`${i.sets} × ${i.repMin}–${i.repMax}${i.effort===''?'':` · ${i.effortType} ${i.effort}`} · descanso ${i.rest}s${i.notes?' · '+i.notes:''}`.slice(0,200):'',sets};
 }
 function lastBw(){if(S.settings.bw!=='')return String(S.settings.bw).replace('.',',');const p=sorted().find(s=>s.bw!=='');return p?String(Math.round(conv(p.bw,p.unit)*10)/10).replace('.',','):''}
@@ -590,11 +602,13 @@ const acts={
   xDel:k=>ask('Tirar exercício do treino?','A rotina original não muda.','Tirar',()=>{S.current.ex=S.current.ex.filter(e=>e.key!==k);commit()}),
   done:(k,i)=>{const e=lx(k),t=e.sets[i];
     if(t.done){t.done=false;t.at=0;t.rest='';return commit()}
-    const v=['load','reps','rir','rpe'].map(f=>pn(t[f]));
+    const g=ghost(e,+i),load=t.load.trim()||g.load,reps=t.reps.trim()||g.reps;
+    const v=[load,reps,t.rir,t.rpe].map(pn);
     if(v.some(Number.isNaN))return toast('Use apenas números positivos.');
     if(v[0]===''&&e.mode!=='corpo'&&e.mode!=='assist')return toast('Informe a carga (0 se for sem carga).');
     if(!(v[1]>0)||!Number.isInteger(v[1]))return toast('Informe as repetições (número inteiro).');
     if(v[2]>10||v[3]>10)return toast('RIR e RPE vão de 0 a 10.');
+    t.load=load;t.reps=reps;
     const last=Math.max(0,...e.sets.map(x=>x.at));t.done=true;t.at=Date.now();t.rest=last?Math.round((t.at-last)/1000):'';
     rest=e.target?{end:t.at+e.target*1000}:null;$('#timer').hidden=true;commit()},
   skip:()=>{rest=null;tick()},
