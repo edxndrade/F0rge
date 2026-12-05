@@ -83,6 +83,18 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px;padding:6px 0}
 .acc{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--surface);padding:12px 14px}
 .acc[aria-expanded=true]{border-color:var(--green)}
 .acc b{color:var(--green);font-size:18px;line-height:1}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex-shrink:0}
+.mgrid button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:2px;background:var(--surface);border-radius:18px;padding:12px 14px;min-height:68px;min-width:0;overflow-wrap:anywhere}
+.mgrid .mute{font-weight:400;font-size:12px}
+.rows{background:var(--surface);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;flex-shrink:0}
+#modal .rows,#modal .mgrid button{background:var(--bg)}
+.rows>*+*{border-top:1px solid var(--line)}
+.rowb{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:0;text-align:left;padding:14px 16px;min-height:52px;font-weight:500;font-size:15px}
+.rowb:focus-visible{outline-offset:-3px}
+.rowb[aria-expanded=true]{color:var(--green)}
+.rows .sub .rowb{padding-left:30px}
+.vars{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px}
+.vars button{border-radius:22px;min-height:40px;font-weight:500;max-width:100%}
 .drop{display:flex;flex-direction:column;gap:8px;padding-left:10px;min-width:0}
 .setrow input::placeholder{color:var(--mute);opacity:.6;font-style:italic}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);border-radius:8px;padding:10px 14px;z-index:30;text-align:center;font-size:14px}
@@ -177,21 +189,19 @@ const SEED=[
 /* catálogo: nome|principais|secundários|variação:equipamento:marcas[:principais:secundários];...
    equipamentos: B barra, H halteres, M máquina, C cabo, S Smith, P peso corporal, E elástico, K kettlebell, A anilha, T trap bar, O outros
    marcas: u unilateral, c peso corporal + carga, a assistido */
-const CAT=`
-Supino reto|pe|tr om|Barra:B;Halteres:H;Smith:S;Máquina convergente:M;Máquina articulada:M
-Supino inclinado|pe|om tr|Barra:B;Halteres:H;Smith:S;Máquina convergente:M
+const CAT=`Supino reto|pe|tr om|Barra:B;Halteres:H;Smith:S;Máquina convergente:M;Máquina articulada:M;Máquina:M
+Supino inclinado|pe|om tr|Barra:B;Halteres:H;Smith:S;Máquina convergente:M;Máquina:M
 Supino declinado|pe|tr|Barra:B;Halteres:H;Smith:S;Máquina:M
-Crucifixo reto|pe|om|Halteres:H;Cabos:C;Máquina:M
+Crucifixo reto|pe|om|Halteres:H;Cabos:C
 Crucifixo inclinado|pe|om|Halteres:H;Cabos:C
 Crucifixo declinado|pe|om|Halteres:H;Cabos:C
 Crossover|pe|om|Polia alta:C;Polia média:C;Polia baixa:C;Unilateral:C:u;Tradicional:C
 Peck deck|pe|om|Tradicional:M;Unilateral:M:u
-Flexão de braço|pe|tr om ab|Tradicional:P:c;Inclinada:P:c;Declinada:P:c;Diamante:P:c:tr:pe om;Aberta:P:c;Arqueiro:P:cu
-Paralelas|tr|pe om|Peso corporal:P:c;Ênfase peitoral:P:c:pe:tr om;Com carga adicional:P:c;Assistida:M:a:tr pe:om
-Pullover|pe co|tr|Halteres:H;Barra:B;Cabo:C;Máquina:M
+Flexão de braço|pe|tr om ab|Tradicional:P:c;Inclinada:P:c;Declinada:P:c;Diamante:P:c:tr:pe om;Aberta:P:c;Arqueiro:P:cu;Diamante inclinada:P:c:tr:pe om
+Paralelas|tr|pe om|Peso corporal:P:c;Ênfase peitoral:P:c:pe:tr om;Assistida:M:a:tr pe:om
+Pullover|pe co|tr|Halteres:H;Barra:B;Máquina:M
 Squeeze press|pe|tr om|Halteres:H;Anilhas:A
-Chest press|pe|tr om|Horizontal:M;Inclinado:M;Convergente:M
-Landmine press|pe|om tr|Bilateral:B;Unilateral:B:u
+Landmine press|pe om|tr|Bilateral:B;Unilateral:B:u
 Barra fixa|co|bi an|Pronada:P:c;Supinada:P:c;Neutra:P:c;Aberta:P:c;Fechada:P:c;Com carga:P:c;Assistida:M:a;Tradicional:P:c
 Puxada alta|co|bi|Pronada:C;Supinada:C;Neutra:C;Aberta:C;Fechada:C;Frontal:C
 Puxada unilateral|co|bi|Na polia:C:u;Na máquina:M:u;Ajoelhada:C:u
@@ -200,47 +210,41 @@ Remada curvada|co|bi tz lo|Barra:B;Halteres:H;Pronada:B;Supinada:B
 Remada cavalinho|co|bi tz|Barra T:B;Máquina:M;Com apoio peitoral:M
 Remada baixa|co|bi tz|Triângulo:C;Barra reta:C;Corda:C;Pegada aberta:C;Tradicional:C
 Remada unilateral|co|bi|Halter:H:u;Polia:C:u;Máquina:M:u
-Remada apoiada|co|bi tz|Banco inclinado:H;Máquina:M;T-bar com apoio:M
+Remada apoiada|co|bi tz|Banco inclinado:H;Máquina:M
 Remada invertida|co|bi tz|Barra:B:c;Smith:S:c;Argolas:O:c
 Pulldown|co|tr|Braços estendidos:C;Corda:C;Barra reta:C;Unilateral:C:u
 Levantamento terra|co lo gl po|tz an qu|Convencional:B;Sumô:B;Trap bar:T
 Rack pull|co lo|tz gl po an|Abaixo do joelho:B;Acima do joelho:B
-Meadows row|co|bi tz|Landmine:B:u;Unilateral:B:u
-Desenvolvimento|om|tr|Barra:B;Halteres:H;Smith:S;Máquina:M
+Meadows row|co|bi tz|Landmine:B:u
+Desenvolvimento|om|tr|Barra:B;Halteres:H;Smith:S;Máquina:M;Militar em pé:B
 Desenvolvimento Arnold|om|tr|Sentado:H;Em pé:H
-Desenvolvimento militar|om|tr ab|Barra:B;Halteres:H;Smith:S
 Elevação lateral|om||Halteres:H;Cabos:C;Máquina:M;Unilateral no cabo:C:u;Unilateral com halter:H:u;Unilateral na máquina:M:u
 Elevação frontal|om|pe|Halteres:H;Barra:B;Anilha:A;Cabo:C
 Crucifixo inverso|om|co tz|Halteres:H;Máquina:M;Cabos:C;Unilateral no cabo:C:u;Unilateral na máquina:M:u
 Face pull|om tz|mr co|Corda:C;Unilateral:C:u;Com rotação externa:C::om tz mr:co
 Remada alta|om tz|bi|Barra:B;Halteres:H;Cabo:C;Corda:C
 Y-raise|om tz|mr|Banco inclinado:H;Cabo:C;Halteres:H;Anilhas:A
-Landmine shoulder press|om|tr pe|Unilateral:B:u;Bilateral:B
 Elevação no plano escapular|om mr|tz|Halteres:H;Cabo:C
-Rosca direta|bi|an|Barra reta:B;Barra W:B;Halteres:H
+Rosca direta|bi|an|Barra reta:B;Barra W:B;Halteres:H;Halteres sentado:H
 Rosca alternada|bi|an|Sentado:H:u;Em pé:H:u;Halteres:H:u
-Rosca simultânea|bi|an|Sentado:H;Em pé:H
 Rosca martelo|bi an||Halteres:H;Corda:C;Cruzada:H:u
 Rosca inversa|an bi||Barra reta:B;Barra W:B;Halteres:H;Cabo:C
 Rosca Scott|bi|an|Barra W:B;Barra reta:B;Halteres:H;Máquina:M
 Rosca concentrada|bi||Halter:H:u;Unilateral:C:u
-Rosca inclinada|bi|an|Banco inclinado:H;Halteres:H
+Rosca inclinada|bi|an|Halteres:H
 Rosca spider|bi||Barra W:B;Halteres:H
-Rosca Bayesian|bi||Cabo:C;Unilateral:C:u
-Rosca no cabo|bi|an|Barra reta:C;Barra W:C;Corda:C
+Rosca Bayesian|bi||Cabo:C
+Rosca no cabo|bi|an|Barra reta:C;Barra W:C
 Rosca 21|bi||Barra:B;Halteres:H
 Rosca Zottman|bi an||Halteres:H
 Rosca com apoio no banco|bi||Unilateral:H:u;Bilateral:H
-Chin-up|bi co|an|Supinada:P:c;Neutra:P:c;Com carga:P:c;Assistida:M:a
 Tríceps pulley|tr||Corda:C;Barra reta:C;Barra V:C;Polia:C
 Tríceps unilateral|tr||Pegada invertida:C:u;Pegada neutra:C:u
 Tríceps testa|tr||Barra W:B;Barra reta:B;Halteres:H
-Tríceps francês|tr||Halter:H;Barra:B;Cabo:C
-Extensão acima da cabeça|tr||Corda:C;Barra:B;Halter:H;Unilateral:H:u
+Tríceps francês|tr||Halter:H;Barra:B;Cabo:C;Corda:C;Unilateral:H:u
 Coice de tríceps|tr||Halteres:H;Cabo:C;Unilateral:H:u
 Supino fechado|tr|pe om|Barra:B;Smith:S;Halteres:H
 Mergulho no banco|tr|pe om|Peso corporal:P:c;Com carga:P:c
-Flexão diamante|tr|pe om|Tradicional:P:c;Inclinada:P:c
 JM press|tr|pe|Barra:B;Smith:S
 Tate press|tr||Halteres:H
 Extensão cruzada|tr||Cabo:C;Unilateral:C:u
@@ -253,13 +257,13 @@ Desvio ulnar|an||Halter:H;Cabo:C
 Gripper|an||Diferentes resistências:O
 Extensão dos dedos|an||Elástico:E;Acessórios de resistência:O
 Cadeira extensora|qu||Bilateral:M;Unilateral:M:u;Alternada:M:u
-Agachamento livre|qu gl|po lo ab ad|Barra alta:B;Barra baixa:B;Frontal:B;Tradicional:B
+Agachamento livre|qu gl|po lo ab ad|Barra alta:B;Barra baixa:B;Tradicional:B
 Agachamento no Smith|qu gl|po ad|Posição convencional:S;Pés avançados:S
 Hack squat|qu|gl|Tradicional:M;Unilateral:M:u;Pendular:M
 Leg press|qu|gl ad|45°:M;Horizontal:M;Vertical:M;Unilateral:M:u
 Agachamento goblet|qu|gl ab|Halter:H;Kettlebell:K
 Agachamento búlgaro|qu gl|ad po|Halteres:H:u;Smith:S:u;Barra:B:u;Tronco inclinado com halteres:H:u:gl qu:po ad;Tronco inclinado no Smith:S:u:gl qu:po ad
-Afundo|qu gl|po ad|Frontal:H:u;Reverso:H:u;Caminhando:H:u
+Afundo|qu gl|po ad|Frontal:H:u;Reverso:H:u;Reverso com barra:B:u;Reverso no Smith:S:u
 Passada|qu gl|po ad|Halteres:H:u;Barra:B:u;Smith:S:u
 Step-up|qu gl|po|Caixa baixa:P:cu;Caixa média:P:cu;Caixa alta:P:cu:gl qu:po;Com halteres:H:u
 Sissy squat|qu||Peso corporal:P:c;Máquina:M;Assistido:P:a
@@ -268,10 +272,9 @@ Agachamento frontal|qu|gl ab|Barra:B;Smith:S;Kettlebell:K
 Spanish squat|qu||Elástico:E;Resistência externa:O
 Belt squat|qu gl|ad|Máquina:M;Cinturão com carga:O
 Reverse Nordic|qu||Peso corporal:P:c;Assistido:P:a
-Afundo reverso|gl qu|po|Halteres:H:u;Barra:B:u;Smith:S:u
 Mesa flexora|po||Bilateral:M;Unilateral:M:u;Alternada:M:u
 Cadeira flexora|po||Bilateral:M;Unilateral:M:u
-Flexora em pé|po||Máquina:M:u;Cabo:C:u;Unilateral:M:u
+Flexora em pé|po||Máquina:M:u;Cabo:C:u
 Flexão nórdica|po||Assistida:P:a;Excêntrica:P:c;Completa:P:c
 Levantamento terra romeno|po gl|lo|Barra:B;Halteres:H;Smith:S;Unilateral:H:u
 Stiff|po gl|lo|Barra:B;Halteres:H;Smith:S
@@ -280,22 +283,19 @@ Glute-ham raise|po|gl pa|Máquina GHD:M:c;Assistido:M:a
 Flexão de joelho na bola|po|gl|Bola suíça:O:c;Unilateral:O:cu
 Flexão de joelho deslizante|po|gl|Toalha:O:c;Sliders:O:c
 Pull-through|gl po|lo|Cabo:C;Corda:C
-Hiperextensão|lo po gl||Banco 45°:P:c;GHD:M:c;Ênfase em posteriores:P:c:po:gl lo
+Hiperextensão|lo po gl||Banco 45°:P:c;GHD:M:c;Ênfase em posteriores:P:c:po:gl lo;Ênfase em glúteos:P:c:gl:po lo
 Hip thrust|gl|po|Barra:B;Smith:S;Máquina:M;Unilateral:P:cu
 Glute bridge|gl|po|Peso corporal:P:c;Barra:B;Unilateral:P:cu
-Coice no cabo|gl|po|Extensão de quadril:C:u;Unilateral:C:u
+Coice no cabo|gl|po|Extensão de quadril:C:u
 Coice na máquina|gl|po|Bilateral:M;Unilateral:M:u
 Abdução de quadril|au gl||Máquina:M;Cabo:C:u;Elástico:E
-Abdução deitada|au gl||Lateral:P:cu;Com elástico:E:u
-Abdução em pé|au gl||Cabo:C:u;Elástico:E:u
 Frog pump|gl|ad|Peso corporal:P:c;Com carga:P:c
 Agachamento sumô|gl qu ad|po|Barra:B;Halter:H;Kettlebell:K
-Extensão de quadril|gl|po lo|Banco 45°:P:c;Máquina:M
-Adução de quadril|ad||Máquina:M;Cabo:C:u;Elástico:E
-Adução unilateral|ad||Cabo:C:u;Deitado:P:cu
+Extensão de quadril|gl|po lo|Máquina:M
+Adução de quadril|ad||Máquina:M;Cabo:C:u;Elástico:E;Deitado:P:cu
 Adução com bola|ad||Repetições:O
 Cossack squat|ad qu|gl|Peso corporal:P:cu;Halteres:H:u
-Abdução lateral|au|gl|Deitado:P:cu;Em pé:P:cu;Quadrúpede:P:cu
+Abdução lateral|au|gl|Deitado:P:cu;Em pé:P:cu;Quadrúpede:P:cu;Deitado com elástico:E:u
 Clamshell|au gl|mr|Peso corporal:P:cu;Elástico:E:u
 Panturrilha em pé|pa||Máquina:M;Smith:S;Halteres:H
 Panturrilha sentada|pa||Máquina:M;Halter sobre os joelhos:H
@@ -304,12 +304,11 @@ Panturrilha unilateral|pa||Degrau:P:cu;Halter:H:u;Máquina:M:u
 Panturrilha no hack|pa||Máquina:M
 Donkey calf raise|pa||Máquina:M;Com parceiro:O:c;Smith:S
 Panturrilha no belt squat|pa||Bilateral:M;Unilateral:M:u
-Tibialis raise|ti||Peso corporal:P:c;Máquina:M;Anilha:A
-Dorsiflexão de tornozelo|ti||Cabo:C:u;Elástico:E:u
+Dorsiflexão de tornozelo|ti||Cabo:C:u;Elástico:E:u;Peso corporal:P:c;Máquina:M;Anilha:A
 Inversão de tornozelo|ti||Cabo:C:u;Elástico:E:u
 Eversão de tornozelo|ti||Cabo:C:u;Elástico:E:u
-Crunch|ab||Tradicional:P:c;Máquina:M;Cabo:C;Declinado:P:c
-Abdominal infra|ab||Banco:P:c;Solo:P:c;Paralelas:P:c
+Crunch|ab||Tradicional:P:c;Máquina:M;Declinado:P:c
+Abdominal infra|ab||Banco:P:c;Solo:P:c
 Elevação de pernas|ab||Deitado:P:c;Suspenso:P:c;Cadeira romana:P:c;Tradicional:P:c
 Elevação de joelhos|ab||Suspenso:P:c;Cadeira romana:P:c
 Abdominal na polia|ab||Corda:C;Ajoelhado:C;Em pé:C;Tradicional:C
@@ -321,31 +320,28 @@ Dragon flag|ab|co|Completo:P:c;Excêntrico:P:c
 Dead bug|ab||Tradicional:P:cu;Com carga:P:cu
 Pallof press|ab||Em pé:C;Ajoelhado:C;Unilateral:C:u
 Woodchopper|ab|om|Polia alta:C:u;Polia baixa:C:u
-Reverse crunch|ab||Solo:P:c;Banco inclinado:P:c
 Bird dog|ab lo|gl|Tradicional:P:cu;Com resistência:E:u
 Encolhimento|tz|an|Barra:B;Halteres:H;Smith:S;Máquina:M
 Encolhimento atrás do corpo|tz|an|Barra:B;Smith:S
 Encolhimento unilateral|tz|an|Halter:H:u;Cabo:C:u
 Retração escapular|tz co||Polia:C;Barra fixa:P:c
 Depressão escapular|tz co||Barra fixa:P:c;Polia:C
-Scapular pull-up|tz co|an|Barra fixa:P:c
 Scapular push-up|mr tz|pe|Solo:P:c;Inclinado:P:c
-Extensão lombar|lo|gl po|Solo:P:c;Banco 45°:P:c;Máquina:M
+Extensão lombar|lo|gl po|Solo:P:c;Máquina:M;Cabo:C
 Reverse hyper|lo gl|po|Máquina:M;Bola suíça:O:c
 Superman|lo|gl|Dinâmico:P:c
-Extensão de tronco|lo||Máquina:M;Cabo:C
 Rotação externa de ombro|mr||Cabo:C:u;Elástico:E:u;Halter deitado:H:u
 Rotação interna de ombro|mr||Cabo:C:u;Elástico:E:u
 Rotação externa a 90°|mr|om|Cabo:C:u;Elástico:E:u
-Rotação externa deitado|mr||Halter:H:u;Unilateral:C:u
 Cuban rotation|mr om|tz|Halteres:H;Barra leve:B
 Serratus punch|mr|om|Cabo:C:u;Elástico:E:u;Halter:H:u
 Push-up plus|mr pe|tr|Solo:P:c;Inclinado:P:c;Joelhos apoiados:P:c
-Wall slide|mr om|tz|Com elástico:E;Com rolo:O
-`.trim().split('\n');
-const ALIAS={'Hip thrust':'elevação pélvica','Y-raise':'elevação em y','Elevação no plano escapular':'scaption','Tríceps pulley':'tríceps na polia','Puxada alta':'puxada frontal pulley','Peck deck':'voador','Crucifixo inverso':'reverse fly voador inverso','Levantamento terra romeno':'rdl','Abdução de quadril':'cadeira abdutora','Adução de quadril':'cadeira adutora','Flexão de punho':'rosca de punho','Agachamento búlgaro':'búlgaro','Coice de tríceps':'kickback'};
+Wall slide|mr om|tz|Com elástico:E;Com rolo:O`.trim().split('\n');
+const ALIAS={"Hip thrust": "elevação pélvica", "Y-raise": "elevação em y", "Elevação no plano escapular": "scaption", "Tríceps pulley": "tríceps na polia", "Puxada alta": "puxada frontal pulley", "Peck deck": "voador crucifixo na máquina", "Crucifixo inverso": "reverse fly voador inverso", "Levantamento terra romeno": "rdl", "Abdução de quadril": "cadeira abdutora abdução em pé", "Adução de quadril": "cadeira adutora adução unilateral", "Flexão de punho": "rosca de punho", "Agachamento búlgaro": "búlgaro", "Coice de tríceps": "kickback", "Supino reto": "chest press", "Supino inclinado": "chest press inclinado", "Barra fixa": "chin-up chin up pull-up", "Afundo": "lunge afundo reverso", "Passada": "afundo caminhando walking lunge", "Flexão de braço": "flexão diamante push-up", "Desenvolvimento": "desenvolvimento militar shoulder press", "Landmine press": "landmine shoulder press", "Tríceps francês": "extensão acima da cabeça", "Rosca direta": "rosca simultânea", "Pulldown": "pullover no cabo", "Hiperextensão": "extensão lombar extensão de quadril banco 45", "Extensão lombar": "extensão de tronco", "Abdominal infra": "reverse crunch", "Abdominal na polia": "crunch no cabo", "Dorsiflexão de tornozelo": "tibialis raise tibial", "Depressão escapular": "scapular pull-up", "Abdução lateral": "abdução deitada", "Rotação externa de ombro": "rotação externa deitado"};
+/* repetidos unidos na versão 8: chave antiga → chave que fica */
+const MERGE={"Chest press|Horizontal": "Supino reto|Máquina", "Chest press|Inclinado": "Supino inclinado|Máquina", "Chest press|Convergente": "Supino reto|Máquina convergente", "Crucifixo reto|Máquina": "Peck deck|Tradicional", "Chin-up|Supinada": "Barra fixa|Supinada", "Chin-up|Neutra": "Barra fixa|Neutra", "Chin-up|Com carga": "Barra fixa|Com carga", "Chin-up|Assistida": "Barra fixa|Assistida", "Pullover|Cabo": "Pulldown|Braços estendidos", "Agachamento livre|Frontal": "Agachamento frontal|Barra", "Afundo reverso|Halteres": "Afundo|Reverso", "Afundo reverso|Barra": "Afundo|Reverso com barra", "Afundo reverso|Smith": "Afundo|Reverso no Smith", "Afundo|Caminhando": "Passada|Halteres", "Flexão diamante|Tradicional": "Flexão de braço|Diamante", "Flexão diamante|Inclinada": "Flexão de braço|Diamante inclinada", "Desenvolvimento militar|Barra": "Desenvolvimento|Militar em pé", "Desenvolvimento militar|Halteres": "Desenvolvimento|Halteres", "Desenvolvimento militar|Smith": "Desenvolvimento|Smith", "Landmine shoulder press|Unilateral": "Landmine press|Unilateral", "Landmine shoulder press|Bilateral": "Landmine press|Bilateral", "Extensão acima da cabeça|Corda": "Tríceps francês|Corda", "Extensão acima da cabeça|Barra": "Tríceps francês|Barra", "Extensão acima da cabeça|Halter": "Tríceps francês|Halter", "Extensão acima da cabeça|Unilateral": "Tríceps francês|Unilateral", "Rosca simultânea|Em pé": "Rosca direta|Halteres", "Rosca simultânea|Sentado": "Rosca direta|Halteres sentado", "Rosca no cabo|Corda": "Rosca martelo|Corda", "Rosca inclinada|Banco inclinado": "Rosca inclinada|Halteres", "Rosca Bayesian|Unilateral": "Rosca Bayesian|Cabo", "Coice no cabo|Unilateral": "Coice no cabo|Extensão de quadril", "Flexora em pé|Unilateral": "Flexora em pé|Máquina", "Meadows row|Unilateral": "Meadows row|Landmine", "Remada apoiada|T-bar com apoio": "Remada cavalinho|Com apoio peitoral", "Paralelas|Com carga adicional": "Paralelas|Peso corporal", "Crunch|Cabo": "Abdominal na polia|Tradicional", "Reverse crunch|Solo": "Abdominal infra|Solo", "Reverse crunch|Banco inclinado": "Abdominal infra|Banco", "Abdominal infra|Paralelas": "Elevação de joelhos|Cadeira romana", "Extensão lombar|Banco 45°": "Hiperextensão|Banco 45°", "Extensão de tronco|Máquina": "Extensão lombar|Máquina", "Extensão de tronco|Cabo": "Extensão lombar|Cabo", "Extensão de quadril|Banco 45°": "Hiperextensão|Ênfase em glúteos", "Abdução em pé|Cabo": "Abdução de quadril|Cabo", "Abdução em pé|Elástico": "Abdução de quadril|Elástico", "Abdução deitada|Lateral": "Abdução lateral|Deitado", "Abdução deitada|Com elástico": "Abdução lateral|Deitado com elástico", "Adução unilateral|Cabo": "Adução de quadril|Cabo", "Adução unilateral|Deitado": "Adução de quadril|Deitado", "Rotação externa deitado|Halter": "Rotação externa de ombro|Halter deitado", "Rotação externa deitado|Unilateral": "Rotação externa de ombro|Cabo", "Scapular pull-up|Barra fixa": "Depressão escapular|Barra fixa", "Tibialis raise|Peso corporal": "Dorsiflexão de tornozelo|Peso corporal", "Tibialis raise|Máquina": "Dorsiflexão de tornozelo|Máquina", "Tibialis raise|Anilha": "Dorsiflexão de tornozelo|Anilha"};
 /* os 31 exercícios das versões anteriores mantêm o ID para preservar histórico e rotinas */
-const LEGACY=['Supino reto|Barra','Supino inclinado|Halteres','Crucifixo reto|Máquina','Crossover|Tradicional','Puxada alta|Frontal','Remada curvada|Barra','Remada baixa|Tradicional','Barra fixa|Tradicional','Desenvolvimento|Halteres','Elevação lateral|Halteres','Crucifixo inverso|Máquina','Rosca direta|Barra reta','Rosca alternada|Halteres','Rosca martelo|Halteres','Tríceps pulley|Polia','Tríceps francês|Halter','Paralelas|Peso corporal','Agachamento livre|Tradicional','Leg press|45°','Cadeira extensora|Bilateral','Agachamento búlgaro|Halteres','Mesa flexora|Bilateral','Cadeira flexora|Bilateral','Levantamento terra romeno|Barra','Hip thrust|Barra','Abdução de quadril|Máquina','Panturrilha em pé|Máquina','Panturrilha sentada|Máquina','Abdominal na polia|Tradicional','Elevação de pernas|Tradicional','Flexão de punho|Barra'];
+const LEGACY=['Supino reto|Barra','Supino inclinado|Halteres','Peck deck|Tradicional','Crossover|Tradicional','Puxada alta|Frontal','Remada curvada|Barra','Remada baixa|Tradicional','Barra fixa|Tradicional','Desenvolvimento|Halteres','Elevação lateral|Halteres','Crucifixo inverso|Máquina','Rosca direta|Barra reta','Rosca alternada|Halteres','Rosca martelo|Halteres','Tríceps pulley|Polia','Tríceps francês|Halter','Paralelas|Peso corporal','Agachamento livre|Tradicional','Leg press|45°','Cadeira extensora|Bilateral','Agachamento búlgaro|Halteres','Mesa flexora|Bilateral','Cadeira flexora|Bilateral','Levantamento terra romeno|Barra','Hip thrust|Barra','Abdução de quadril|Máquina','Panturrilha em pé|Máquina','Panturrilha sentada|Máquina','Abdominal na polia|Tradicional','Elevação de pernas|Tradicional','Flexão de punho|Barra'];
 const MC={pe:0,co:1,om:2,bi:3,tr:4,qu:5,po:6,gl:7,pa:8,ab:9,an:10,tz:11,lo:12,ad:13,au:14,mr:15,ti:16};
 const EQ={B:'Barra',H:'Halteres',M:'Máquina',C:'Cabo',S:'Smith',P:'Peso corporal',E:'Elástico',K:'Kettlebell',A:'Anilha',T:'Trap bar',O:'Outros'};
 const hash=t=>{let h=2166136261;for(const c of t){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
@@ -355,6 +351,25 @@ function catalog(){
   return catCache??=CAT.flatMap(line=>{const[base,p,s,vs]=line.split('|'),mus=x=>(x||'').split(' ').filter(Boolean).map(k=>GROUPS[MC[k]]);
     return vs.split(';').map(v=>{const[label,eq,fl='',vp,vsec]=v.split(':'),pr=mus(vp||p),sec=mus(vp?vsec:s),key=base+'|'+label;
       return{key,id:'c'+hash(key),legacy:LEGACY.indexOf(key),base:'b'+hash(base),baseName:base,variant:label,name:base+' · '+label,group:pr[0],also:pr.slice(1),secondary:sec,equipment:EQ[eq],grip:gripOf(label),mode:fl.includes('a')?'assist':fl.includes('c')?'corpo':eq==='H'?'halter':'total',unilateral:fl.includes('u'),increment:eq==='H'?2:2.5}})});
+}
+/* junta exercícios repetidos levando histórico, rotinas, favoritos e sugestões */
+function unify(S){
+  const byCat=new Map(S.exercises.filter(e=>e.cat).map(e=>[e.cat,e])),ids=new Map(),fams=new Map(),def=x=>x.equipment==='Halteres'?2:2.5;
+  for(const e of[...S.exercises]){
+    const to=MERGE[e.cat];if(!to)continue;
+    if(e.name!==e.cat.replace('|',' · ')){e.cat='';continue}
+    let t=byCat.get(to);const c=catalog().find(c=>c.key===to),old=e.base;
+    if(!t){Object.assign(e,{base:c.base,baseName:c.baseName,variant:c.variant,name:c.name,cat:to});byCat.set(to,e);t=e}
+    else{t.fav=t.fav||e.fav;t.notes=t.notes||e.notes;t.machine=t.machine||e.machine;if(e.increment!==def(e)&&t.increment===def(t))t.increment=e.increment;ids.set(e.id,t.id);S.exercises.splice(S.exercises.indexOf(e),1)}
+    if(old!==t.base&&!catalog().some(c=>c.base===old))fams.set(old,t);
+  }
+  for(const e of S.exercises){const t=!e.cat&&fams.get(e.base);if(t){e.base=t.base;e.baseName=t.baseName}if(ids.has(e.parent))e.parent=ids.get(e.parent)}
+  if(!ids.size)return S;
+  const name=new Map(S.exercises.map(e=>[e.id,e.name]));
+  for(const s of[...S.sessions,S.current].filter(Boolean))for(const e of s.ex)if(ids.has(e.exId)){e.exId=ids.get(e.exId);e.name=name.get(e.exId)}
+  for(const r of S.routines)for(const i of r.items)if(ids.has(i.exId))i.exId=ids.get(i.exId);
+  for(const[a,b]of ids)if(S.decisions[a]){S.decisions[b]??=S.decisions[a];delete S.decisions[a]}
+  return S;
 }
 /* liga o que já existe ao catálogo e acrescenta o que falta, sem apagar nada */
 function withCatalog(S){
@@ -372,7 +387,7 @@ function withCatalog(S){
   }
   for(const e of S.exercises)if(!e.base){let r=e,n=0;while(r.parent&&have.get(r.parent)&&n++<20)r=have.get(r.parent);
     if(r!==e&&r.base){e.base=r.base;e.baseName=r.baseName}else{e.base=r.id;e.baseName=r.name}e.variant=e.name}
-  return S;
+  return unify(S);
 }
 const DEFAULTS={unit:'kg',rest:90,effort:'RIR',bw:'',weight:0.5,goal:3,stall:3,chart:'line',zero:false};
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
@@ -387,7 +402,7 @@ async function load(){
   let raw=null;
   try{idb=await openDB();raw=await idbReq('readonly',s=>s.get(KEY))}catch(e){idb=null}
   if(!idb){try{raw=JSON.parse(localStorage.getItem(KEY))}catch(e){persisted=false}}
-  if(raw){try{S=clean(raw);if(raw.v===1)await put(KEY+'-antes-da-etapa2',raw);if(!raw.removed){await put(KEY+'-antes-do-catalogo',raw);await put(KEY,S)}}catch(e){persisted=false;idb=null;toast('Dados salvos ilegíveis. Nada foi sobrescrito.');return false}}
+  if(raw){try{S=clean(raw);if(raw.v===1)await put(KEY+'-antes-da-etapa2',raw);if(!raw.removed||raw.exercises.some(e=>MERGE[e.cat])){await put(KEY+(raw.removed?'-antes-da-uniao':'-antes-do-catalogo'),raw);await put(KEY,S)}}catch(e){persisted=false;idb=null;toast('Dados salvos ilegíveis. Nada foi sobrescrito.');return false}}
   return true;
 }
 const put=(k,v)=>idb?idbReq('readwrite',s=>s.put(v,k)):Promise.resolve().then(()=>localStorage.setItem(k,JSON.stringify(v)));
@@ -819,14 +834,15 @@ sessao({a}){
   ${(()=>{const l=allEvents().filter(v=>v.sid===s.id);return l.length?`<h2>Novos recordes</h2><div class="stack">${l.map(prRow).join('')}</div>`:''})()}
   <h2>Exercícios</h2><div class="stack">${s.ex.map(e=>{const q=o?.ex.find(x=>x.exId===e.exId);return`<div class="card stack"><h3>${esc(e.name)}</h3>${e.sets.map(t=>`<span>${setText(s,e,t)}</span>`).join('')}<span class="mute">Volume: ${fmt(exVol(s,e))} ${S.settings.unit}</span>${e.notes?`<span class="mute">${esc(e.notes)}</span>`:''}${q?`<span class="mute">Comparado (${date(o.start)}), volume ${d(exVol(s,e),exVol(o,q),' '+S.settings.unit)}:<br>${q.sets.map(t=>setText(o,q,t)).join('<br>')}</span>`:o?'<span class="mute">Não foi feito no treino comparado.</span>':''}</div>`}).join('')}${btn('edit','Editar treino','primary',s.id)}${btn('sessDel','Excluir este treino','danger',s.id)}</div>`;
 },
-exercicios(){
-  return top('Exercícios',btn('exEdit','Novo exercício','primary sm'))+`<div class="stack" style="margin-top:14px">${searchBar('q','fg','fe',filter)}</div><div id="list" class="stack" style="margin-top:12px"></div>`;
+exercicios({a}={}){
+  const g=GROUPS[a]||'';if(g!==filter.group)Object.assign(filter,{group:g,q:'',base:''});
+  return top(g||'Exercícios',g?btn('nav','‹ Músculos','sm','exercicios'):btn('exEdit','Novo exercício','primary sm'))+`<div class="stack" style="margin-top:14px">${searchBar('q','fe',filter)}</div><div id="list" class="stack" style="margin-top:12px"></div>`;
 },
 exercicio({a}){
   const e=ex(a);if(!e)return views.exercicios();
   const fam=family(e.base).filter(x=>x.id!==e.id);
   const line=(k,v)=>v?`<div class="row between"><span class="mute">${k}</span><span class="grow" style="text-align:right">${esc(v)}</span></div>`:'';
-  return top(e.name,btn('nav','Voltar','sm','exercicios'))+`<div class="card stack" style="margin-top:14px">${line('Músculos principais',[e.group,...e.also].join(', '))}${line('Secundários',e.secondary.join(', ')||'Nenhum')}${line('Equipamento',e.equipment)}${line('Pegada',e.grip)}${line('Máquina',e.machine)}${line('Execução',e.unilateral?'Unilateral (reps por lado)':'Bilateral')}${line('Registro de carga',MODES[e.mode])}${line('Incremento',e.increment+' '+S.settings.unit)}${line('Observações',e.notes)}</div>
+  return top(e.name,btn('nav','Voltar','sm','exercicios'+(filter.group?'-'+GROUPS.indexOf(filter.group):'')))+`<div class="card stack" style="margin-top:14px">${line('Músculos principais',[e.group,...e.also].join(', '))}${line('Secundários',e.secondary.join(', ')||'Nenhum')}${line('Equipamento',e.equipment)}${line('Pegada',e.grip)}${line('Máquina',e.machine)}${line('Execução',e.unilateral?'Unilateral (reps por lado)':'Bilateral')}${line('Registro de carga',MODES[e.mode])}${line('Incremento',e.increment+' '+S.settings.unit)}${line('Observações',e.notes)}</div>
   <div class="row" style="margin-top:10px">${btn('fav',e.fav?'★ Favorito':'☆ Favoritar',e.fav?'primary':'',e.id)}${btn('exEdit','Editar','','',e.id)}${btn('exVar','Criar variação','',e.id)}${btn('exDel','Excluir','danger',e.id)}</div>
   <h2>Outras variações de ${esc(e.baseName)}</h2><div class="stack">${fam.map(x=>exRow(x)).join('')||'<span class="mute">Nenhuma outra variação.</span>'}</div>
   ${series(e.id).length?`<h2>Progressão</h2><div class="stack">${suggestion(e.id)?sugCard(suggestion(e.id)):''}${stalled(e.id)?'<div class="card">Possível estagnação nas últimas sessões.</div>':''}${versus(e.id)?`<span class="mute">Contra o treino anterior: ${versus(e.id)}</span>`:''}</div><h2>Recordes</h2><div class="card stack">${Object.entries(records(e.id).best).map(([k,b])=>`<div class="row between"><span class="mute grow">${loadLabel(e.id,k)}</span><span>${fmt(r1(b.v))}${unitOf(k)}</span></div>`).join('')}</div><h2>Gráficos</h2><div class="stack">${perSel()}${exCharts(e.id)}</div>`:''}
@@ -855,17 +871,26 @@ function matches(e,f){
   const t=norm(`${e.name} ${e.baseName} ${ALIAS[e.baseName]||''}`);return norm(f.q).split(/\s+/).filter(Boolean).every(w=>t.includes(w));
 }
 function bases(l){const m=new Map();l.forEach(e=>(m.get(e.base)||m.set(e.base,[]).get(e.base)).push(e));return[...m].sort((a,b)=>a[1][0].baseName.localeCompare(b[1][0].baseName,'pt'))}
+const AREAS=[['Parte superior',['Peitoral','Costas','Ombros','Trapézio','Bíceps','Tríceps','Antebraços','Manguito rotador']],['Parte inferior',['Quadríceps','Posteriores de coxa','Glúteos','Panturrilhas','Adutores','Abdutores','Tibial anterior']],['Tronco',['Abdômen','Lombar']]];
+const line_=(label,act,a,end='›',more='')=>`<button type="button" class="rowb" data-act="${act}" data-a="${esc(a)}"${more}><span class="grow">${esc(label)}</span><span class="mute" aria-hidden="true">${end}</span></button>`;
+const pickAct=picking=>picking?'choose':'nav';
+const pickArg=(e,picking)=>picking?e.id:'exercicio-'+e.id;
+const flat=(e,picking,label=e.name)=>`<div>${line_((e.fav?'★ ':'')+label,pickAct(picking),pickArg(e,picking),picking?'+':'›')}</div>`;
 function baseRow([id,vars],f,picking,only){
-  if(family(id).length===1)return exRow(vars[0],picking);
+  if(family(id).length===1)return flat(vars[0],picking,vars[0].cat?vars[0].baseName:vars[0].name);
   const open=f.base===id||only;
-  return acc(`${vars[0].baseName} (${vars.length})`,open,picking?'pBase':'xBase',id)+(open?`<div class="drop">${[...vars].map(e=>exRow(e,picking,e.variant)).join('')}</div>`:'');
+  return`<div>${line_(vars[0].baseName,picking?'pBase':'xBase',id,`${vars.length} ${open?'▴':'▾'}`,` aria-expanded="${!!open}"`)}${open?`<div class="vars">${vars.map(e=>`<button type="button" data-act="${pickAct(picking)}" data-a="${pickArg(e,picking)}">${e.fav?'★ ':''}${esc(e.variant)}</button>`).join('')}</div>`:''}</div>`;
 }
+const rows=h=>`<div class="rows">${h}</div>`;
 function browse(f,picking){
-  if(f.q.trim()||f.group||f.equip){const l=bases(S.exercises.filter(e=>matches(e,f)));return l.slice(0,60).map(b=>baseRow(b,f,picking,l.length===1)).join('')+(l.length>60?`<p class="mute">Mostrando 60 de ${l.length}. Refine a busca.</p>`:'')||'<p class="mute">Nada encontrado. Você pode cadastrar em Exercícios.</p>'}
+  if(f.q.trim()||f.group||f.equip){const l=bases(S.exercises.filter(e=>matches(e,f)));
+    const head=picking&&f.group?`<div class="row">${btn('pGroup','‹ Músculos','sm','')}<b class="grow">${esc(f.group)}</b></div>`:'';
+    return head+(l.length?rows(l.slice(0,60).map(b=>baseRow(b,f,picking,l.length===1)).join(''))+(l.length>60?`<p class="mute">Mostrando 60 de ${l.length}. Refine a busca.</p>`:''):'<p class="mute">Nada encontrado. Você pode cadastrar em Exercícios.</p>')}
   const fav=S.exercises.filter(e=>e.fav).sort((a,b)=>a.name.localeCompare(b.name,'pt')),rec=[...new Set(sorted().flatMap(s=>s.ex.map(e=>e.exId)))].map(ex).filter(e=>e&&!e.fav).slice(0,5);
-  return(fav.length?`<h2>Favoritos</h2>${fav.map(e=>exRow(e,picking)).join('')}`:'')+(rec.length?`<h2>Recentes</h2>${rec.map(e=>exRow(e,picking)).join('')}`:'')+'<h2>Por músculo</h2>'+GROUPS.map(g=>{const l=bases(S.exercises.filter(e=>inGroup(e,g)));if(!l.length)return'';const open=f.open===g;return acc(`${g} (${l.length})`,open,picking?'pGroup':'xGroup',g)+(open?`<div class="drop">${l.map(b=>baseRow(b,f,picking)).join('')}</div>`:'')}).join('');
+  const quick=[['fav','★ Favoritos',fav],['rec','Recentes',rec]].filter(q=>q[2].length).map(([k,t,l])=>{const open=f.open===k;return`<div>${line_(t,picking?'pOpen':'xOpen',k,`${l.length} ${open?'▴':'▾'}`,` aria-expanded="${open}"`)}</div>${open?l.map(e=>`<div class="sub">${flat(e,picking)}</div>`).join(''):''}`}).join('');
+  return(quick?rows(quick):'')+AREAS.map(([t,gs])=>`<h2>${t}</h2><div class="mgrid">${gs.map(g=>{const n=bases(S.exercises.filter(e=>inGroup(e,g))).length;return n?`<button type="button" data-act="${picking?'pGroup':'xGroup'}" data-a="${g}"><b>${g}</b><span class="mute">${n} exercício${n>1?'s':''}</span></button>`:''}).join('')}</div>`).join('');
 }
-function searchBar(q,g,e,f){return`<input id="${q}" type="search" placeholder="Buscar exercício ou variação" aria-label="Buscar exercício ou variação" value="${esc(f.q)}"><div class="row" style="flex-wrap:nowrap"><select id="${g}" class="grow" aria-label="Músculo">${opts([['','Todos os músculos'],...GROUPS.map(x=>[x,x])],f.group)}</select><button type="button" aria-expanded="${!!(f.filters||f.equip)}" data-act="filters" data-a="${e}">Filtros${f.equip?' (1)':''}</button></div><select id="${e}" aria-label="Equipamento"${f.filters||f.equip?'':' hidden'}>${opts([['','Qualquer equipamento'],...S.equipment.map(x=>[x,x])],f.equip)}</select>`}
+function searchBar(q,e,f){return`<div class="row" style="flex-wrap:nowrap"><input id="${q}" type="search" class="grow" placeholder="${f.group?'Buscar em '+esc(f.group):'Buscar exercício'}" aria-label="Buscar exercício ou variação" value="${esc(f.q)}"><button type="button" aria-expanded="${!!(f.filters||f.equip)}" data-act="filters" data-a="${e}">Filtros${f.equip?' (1)':''}</button></div><select id="${e}" aria-label="Equipamento"${f.filters||f.equip?'':' hidden'}>${opts([['','Qualquer equipamento'],...S.equipment.map(x=>[x,x])],f.equip)}</select>`}
 function list(){const el=$('#list');if(el)el.innerHTML=browse(filter,false)}
 const ICON={inicio:['Início','M3 11 12 4l9 7M6 10v10h12V10'],rotinas:['Rotinas','M5 4h14v16H5zM9 9h6M9 13h6'],treinar:['Treinar','M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11'],progresso:['Progresso','M4 19h16M6 15l4-5 3 3 5-7'],exercicios:['Exercícios','M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12M15 15l5 5']};
 function render(){
@@ -977,10 +1002,12 @@ const acts={
   up:a=>move(a,-1), down:a=>move(a,1),
   iEdit:a=>{const r=cur();itemForm(r,r.items.find(i=>i.id===a),false)},
   iDel:a=>ask('Remover exercício?','Ele sai apenas desta rotina.','Remover',()=>{const r=cur();r.items=r.items.filter(i=>i.id!==a);commit()}),
-  pick:()=>{pk={q:'',group:'',equip:'',open:'',base:'',filters:false};modal('Adicionar exercícios',`<span class="mute">Toque para adicionar. Depois ajuste séries e repetições.</span>${searchBar('pq','pg','pe',pk)}<div class="stack" id="pl" style="max-height:45vh;overflow:auto;padding:2px"></div>`,'Concluir',()=>{});$('#modal [data-act=close]').remove();pickList()},
+  pick:()=>{pk={q:'',group:'',equip:'',open:'',base:'',filters:false};modal('Adicionar exercícios',`<span class="mute">Toque para adicionar. Depois ajuste séries e repetições.</span>${searchBar('pq','pe',pk)}<div class="stack" id="pl" style="max-height:45vh;overflow:auto;padding:2px"></div>`,'Concluir',()=>{});$('#modal [data-act=close]').remove();pickList()},
   filters:id=>{const f=id==='pe'?pk:filter,el=$('#'+id);f.filters=el.hidden;el.hidden=!el.hidden;if(el.hidden&&f.equip){f.equip='';el.value='';id==='pe'?pickList():render()}},
-  xGroup:g=>{filter.open=filter.open===g?'':g;filter.base='';list()},
-  pGroup:g=>{pk.open=pk.open===g?'':g;pk.base='';pickList()},
+  xGroup:g=>go('exercicios-'+GROUPS.indexOf(g)),
+  pGroup:g=>{Object.assign(pk,{group:g,q:'',base:''});$('#pq').value='';$('#pq').placeholder=g?'Buscar em '+g:'Buscar exercício';pickList();$('#pl').scrollTop=0},
+  xOpen:k=>{filter.open=filter.open===k?'':k;list()},
+  pOpen:k=>{pk.open=pk.open===k?'':k;pickList()},
   xBase:b=>{filter.base=filter.base===b?'':b;list()},
   pBase:b=>{pk.base=pk.base===b?'':b;pickList()},
   fav:a=>{const e=ex(a);e.fav=!e.fav;save();if($('#pl'))pickList();render()},
