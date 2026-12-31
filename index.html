@@ -176,6 +176,9 @@ nav a.go svg{width:28px;height:28px}nav a.go span{position:absolute;width:1px;he
 .chg .box{flex:none;width:22px;height:22px;margin-top:1px;border-radius:6px;border:2px solid var(--mute);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ink)}
 .chg[aria-checked=true]{border-color:var(--green)}.chg[aria-checked=true] .box{background:var(--green);border-color:var(--green)}.chg[aria-checked=true] .box::after{content:"✓"}
 .pill{font:600 11px var(--font);color:var(--mute);border:1px solid var(--line);border-radius:10px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+.shm{display:flex;gap:8px}.shm button{flex:1;min-height:40px;border-radius:12px;padding:0 6px}.shm button.on{background:var(--green);color:var(--ink);border-color:var(--green)}.shm button:disabled{opacity:.4}
+.shc{display:block;margin:4px auto;width:auto;height:auto;max-width:100%;max-height:42vh;border:1px solid var(--line);border-radius:10px}
+.tgl{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:12px}.tgl input{width:22px;height:22px;min-height:0;flex:none}
 </style>
 <div id="app"></div>
 <nav id="nav" aria-label="Principal"></nav>
@@ -325,6 +328,7 @@ Crunch|ab||Tradicional:P:c;Máquina:M;Declinado:P:c
 Abdominal infra|ab||Banco:P:c;Solo:P:c
 Elevação de pernas|ab||Deitado:P:c;Suspenso:P:c;Cadeira romana:P:c;Tradicional:P:c
 Elevação de joelhos|ab||Suspenso:P:c;Cadeira romana:P:c
+Abdominal no banco romano|ab||Tradicional:P:c;Com anilha:A
 Abdominal na polia|ab||Corda:C;Ajoelhado:C;Em pé:C;Tradicional:C
 Ab wheel|ab|co|Joelhos:O:c;Em pé:O:c;Amplitude parcial:O:c
 Russian twist|ab||Anilha:A;Halter:H;Bola:O
@@ -351,7 +355,7 @@ Cuban rotation|mr om|tz|Halteres:H;Barra leve:B
 Serratus punch|mr|om|Cabo:C:u;Elástico:E:u;Halter:H:u
 Push-up plus|mr pe|tr|Solo:P:c;Inclinado:P:c;Joelhos apoiados:P:c
 Wall slide|mr om|tz|Com elástico:E;Com rolo:O`.trim().split('\n');
-const ALIAS={"Hip thrust": "elevação pélvica", "Y-raise": "elevação em y", "Elevação no plano escapular": "scaption", "Tríceps pulley": "tríceps na polia", "Puxada alta": "puxada frontal pulley", "Peck deck": "voador crucifixo na máquina", "Crucifixo inverso": "reverse fly voador inverso", "Levantamento terra romeno": "rdl", "Abdução de quadril": "cadeira abdutora abdução em pé", "Adução de quadril": "cadeira adutora adução unilateral", "Flexão de punho": "rosca de punho", "Agachamento búlgaro": "búlgaro", "Coice de tríceps": "kickback", "Supino reto": "chest press", "Supino inclinado": "chest press inclinado", "Barra fixa": "chin-up chin up pull-up", "Afundo": "lunge afundo reverso", "Passada": "afundo caminhando walking lunge", "Flexão de braço": "flexão diamante push-up", "Desenvolvimento": "desenvolvimento militar shoulder press", "Landmine press": "landmine shoulder press", "Tríceps francês": "extensão acima da cabeça", "Rosca direta": "rosca simultânea", "Pulldown": "pullover no cabo", "Hiperextensão": "extensão lombar extensão de quadril banco 45", "Extensão lombar": "extensão de tronco", "Abdominal infra": "reverse crunch", "Abdominal na polia": "crunch no cabo", "Dorsiflexão de tornozelo": "tibialis raise tibial", "Depressão escapular": "scapular pull-up", "Abdução lateral": "abdução deitada", "Rotação externa de ombro": "rotação externa deitado"};
+const ALIAS={"Abdominal no banco romano": "cadeira romana roman chair sit up ghd sit-up abdominal romano inclinar tronco para tras","Hip thrust": "elevação pélvica", "Y-raise": "elevação em y", "Elevação no plano escapular": "scaption", "Tríceps pulley": "tríceps na polia", "Puxada alta": "puxada frontal pulley", "Peck deck": "voador crucifixo na máquina", "Crucifixo inverso": "reverse fly voador inverso", "Levantamento terra romeno": "rdl", "Abdução de quadril": "cadeira abdutora abdução em pé", "Adução de quadril": "cadeira adutora adução unilateral", "Flexão de punho": "rosca de punho", "Agachamento búlgaro": "búlgaro", "Coice de tríceps": "kickback", "Supino reto": "chest press", "Supino inclinado": "chest press inclinado", "Barra fixa": "chin-up chin up pull-up", "Afundo": "lunge afundo reverso", "Passada": "afundo caminhando walking lunge", "Flexão de braço": "flexão diamante push-up", "Desenvolvimento": "desenvolvimento militar shoulder press", "Landmine press": "landmine shoulder press", "Tríceps francês": "extensão acima da cabeça", "Rosca direta": "rosca simultânea", "Pulldown": "pullover no cabo", "Hiperextensão": "extensão lombar extensão de quadril banco 45", "Extensão lombar": "extensão de tronco", "Abdominal infra": "reverse crunch", "Abdominal na polia": "crunch no cabo", "Dorsiflexão de tornozelo": "tibialis raise tibial", "Depressão escapular": "scapular pull-up", "Abdução lateral": "abdução deitada", "Rotação externa de ombro": "rotação externa deitado"};
 /* repetidos unidos na versão 8: chave antiga → chave que fica */
 const MERGE={"Chest press|Horizontal": "Supino reto|Máquina", "Chest press|Inclinado": "Supino inclinado|Máquina", "Chest press|Convergente": "Supino reto|Máquina convergente", "Crucifixo reto|Máquina": "Peck deck|Tradicional", "Chin-up|Supinada": "Barra fixa|Supinada", "Chin-up|Neutra": "Barra fixa|Neutra", "Chin-up|Com carga": "Barra fixa|Com carga", "Chin-up|Assistida": "Barra fixa|Assistida", "Pullover|Cabo": "Pulldown|Braços estendidos", "Agachamento livre|Frontal": "Agachamento frontal|Barra", "Afundo reverso|Halteres": "Afundo|Reverso", "Afundo reverso|Barra": "Afundo|Reverso com barra", "Afundo reverso|Smith": "Afundo|Reverso no Smith", "Afundo|Caminhando": "Passada|Halteres", "Flexão diamante|Tradicional": "Flexão de braço|Diamante", "Flexão diamante|Inclinada": "Flexão de braço|Diamante inclinada", "Desenvolvimento militar|Barra": "Desenvolvimento|Militar em pé", "Desenvolvimento militar|Halteres": "Desenvolvimento|Halteres", "Desenvolvimento militar|Smith": "Desenvolvimento|Smith", "Landmine shoulder press|Unilateral": "Landmine press|Unilateral", "Landmine shoulder press|Bilateral": "Landmine press|Bilateral", "Extensão acima da cabeça|Corda": "Tríceps francês|Corda", "Extensão acima da cabeça|Barra": "Tríceps francês|Barra", "Extensão acima da cabeça|Halter": "Tríceps francês|Halter", "Extensão acima da cabeça|Unilateral": "Tríceps francês|Unilateral", "Rosca simultânea|Em pé": "Rosca direta|Halteres", "Rosca simultânea|Sentado": "Rosca direta|Halteres sentado", "Rosca no cabo|Corda": "Rosca martelo|Corda", "Rosca inclinada|Banco inclinado": "Rosca inclinada|Halteres", "Rosca Bayesian|Unilateral": "Rosca Bayesian|Cabo", "Coice no cabo|Unilateral": "Coice no cabo|Extensão de quadril", "Flexora em pé|Unilateral": "Flexora em pé|Máquina", "Meadows row|Unilateral": "Meadows row|Landmine", "Remada apoiada|T-bar com apoio": "Remada cavalinho|Com apoio peitoral", "Paralelas|Com carga adicional": "Paralelas|Peso corporal", "Crunch|Cabo": "Abdominal na polia|Tradicional", "Reverse crunch|Solo": "Abdominal infra|Solo", "Reverse crunch|Banco inclinado": "Abdominal infra|Banco", "Abdominal infra|Paralelas": "Elevação de joelhos|Cadeira romana", "Extensão lombar|Banco 45°": "Hiperextensão|Banco 45°", "Extensão de tronco|Máquina": "Extensão lombar|Máquina", "Extensão de tronco|Cabo": "Extensão lombar|Cabo", "Extensão de quadril|Banco 45°": "Hiperextensão|Ênfase em glúteos", "Abdução em pé|Cabo": "Abdução de quadril|Cabo", "Abdução em pé|Elástico": "Abdução de quadril|Elástico", "Abdução deitada|Lateral": "Abdução lateral|Deitado", "Abdução deitada|Com elástico": "Abdução lateral|Deitado com elástico", "Adução unilateral|Cabo": "Adução de quadril|Cabo", "Adução unilateral|Deitado": "Adução de quadril|Deitado", "Rotação externa deitado|Halter": "Rotação externa de ombro|Halter deitado", "Rotação externa deitado|Unilateral": "Rotação externa de ombro|Cabo", "Scapular pull-up|Barra fixa": "Depressão escapular|Barra fixa", "Tibialis raise|Peso corporal": "Dorsiflexão de tornozelo|Peso corporal", "Tibialis raise|Máquina": "Dorsiflexão de tornozelo|Máquina", "Tibialis raise|Anilha": "Dorsiflexão de tornozelo|Anilha"};
 /* os 31 exercícios das versões anteriores mantêm o ID para preservar histórico e rotinas */
@@ -789,6 +793,77 @@ function liveView(){
   <textarea id="s-notes" data-f="notes" rows="2" placeholder="Observações do treino" aria-label="Observações do treino">${esc(c.notes)}</textarea>${btn('discard','Descartar treino','danger')}</div>
   <div class="dock">${t?(t.done?btn('next','Pronto, ir para a próxima','primary big'):`<button type="button" class="primary big" data-act="done" data-a="${f.key}" data-b="${ui.set}">Concluir ${setName(f,ui.set).toLowerCase()}</button>`):done&&done===total?btn('finish','Finalizar treino','primary big'):''}</div>`;
 }
+/* ---------- compartilhar resumo ---------- */
+let sh={m:'full',loads:true,brand:true,sid:''};
+const BMP={};
+const bmPaths=k=>BMP[k]||(BMP[k]={sil:BM[k].sil.map(d=>new Path2D(d)),rest:BM[k].rest.map(d=>new Path2D(d)),g:Object.fromEntries(Object.entries(BM[k].g).map(([g,a])=>[g,a.map(d=>new Path2D(d))]))});
+const mixHex=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),x=p(a),y=p(b);return'#'+x.map((v,i)=>Math.round(v*t+y[i]*(1-t)).toString(16).padStart(2,'0')).join('')};
+const MES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+const PRS={load:'carga',reps:'repetições',setVol:'volume/série',vol:'volume',e1:'1RM estimado'};
+function shareData(s){
+  const m=muscles([s]),tot=Object.fromEntries(GROUPS.map(g=>[g,m[g].d+m[g].i])),ev=allEvents().filter(v=>v.sid===s.id);
+  const exs=s.ex.map(e=>{const w=working(e);if(!w.length)return null;const top=Math.max(...w.map(t=>+t.load||0)),b=w.filter(t=>(+t.load||0)===top).reduce((a,t)=>Math.max(a,+t.reps||0),0);
+    return{name:e.name,n:w.length,reps:b,load:conv(top,s.unit),vol:exVol(s,e),pr:ev.some(v=>v.name===e.name)}}).filter(Boolean).sort((a,b)=>b.vol-a.vol);
+  return{tot,hi:Math.max(1,...Object.values(tot)),ev,exs,mins:Math.round((s.end-s.start)/60000),vol:Math.round(vol(s)),sets:eff(s)};
+}
+function drawShare(cv,s){
+  const d=shareData(s),M=sh.m==='rec'&&!d.ev.length?'full':sh.m,W=1080,H=M==='story'?1920:1350,P=72,unit=S.settings.unit;
+  cv.width=W;cv.height=H;const c=cv.getContext('2d'),G=(THEMES[S.settings.theme]||THEMES.verde)[1],MID=mixHex(G,'#141a16',.62),LOW=mixHex(G,'#141a16',.36),GOLD='#f2c14e',FG='#f1f5f2',MUTE='#9baaa1',LINE='#27322b';
+  const CF='"Barlow Condensed","Arial Narrow","Space Grotesk",system-ui,sans-serif',BF='Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  c.fillStyle='#0b0e0c';c.fillRect(0,0,W,H);
+  const txt=(t,x,y,size,color,o={})=>{c.font=`${o.w||600} ${size}px ${o.f||BF}`;c.fillStyle=color;c.textAlign=o.a||'left';c.textBaseline='alphabetic';if('letterSpacing' in c)c.letterSpacing=(o.ls||0)+'px';c.fillText(t,x,y)};
+  const fit=(t,max,size,min,f)=>{const o=()=>{c.font=`700 ${size}px ${f}`;if('letterSpacing' in c)c.letterSpacing='0px'};o();while(size>min&&c.measureText(t).width>max){size-=4;o()}return size};
+  const cut=(t,max,size,w)=>{c.font=`${w||500} ${size}px ${BF}`;if('letterSpacing' in c)c.letterSpacing='0px';if(c.measureText(t).width<=max)return t;while(t.length>3&&c.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…'};
+  const colr=g=>{const v=d.tot[g]||0;return!v?'#3d4148':v/d.hi>.66?G:v/d.hi>.33?MID:LOW};
+  const body=(k,x,y,w,h)=>{const b=bmPaths(k),[vx,vy,vw,vh]=BM[k].vb.split(' ').map(Number),sc=Math.min(w/vw,h/vh);c.save();c.translate(x+(w-vw*sc)/2-vx*sc,y+(h-vh*sc)/2-vy*sc);c.scale(sc,sc);c.fillStyle='#0d1316';b.sil.forEach(p=>c.fill(p));c.fillStyle='#3d4148';b.rest.forEach(p=>c.fill(p));for(const g in b.g){c.fillStyle=colr(g);b.g[g].forEach(p=>c.fill(p))}c.restore()};
+  const line=(y)=>{c.fillStyle=LINE;c.fillRect(P,y,W-2*P,2)};
+  const stat=(v,l,x,y,color,size,a)=>{txt(v,x,y,size||64,color||FG,{w:700,f:CF,a});txt(l.toUpperCase(),x,y+38,24,MUTE,{a,ls:3})};
+  const t0=new Date(s.start),date=`${String(t0.getDate()).padStart(2,'0')} ${MES[t0.getMonth()]} ${t0.getFullYear()}`;
+  const second=sh.loads?[fmt(d.vol)+' '+unit,'volume']:[d.exs.length+'','exercícios'];
+  if(sh.brand)txt('FORGE',P,P+34,34,G,{w:700,ls:6});
+  txt(date,W-P,P+34,28,MUTE,{a:'right',ls:3});
+  const name=s.routineName.toUpperCase();
+  if(M==='full'){
+    const sz=fit(name,W-2*P,96,28,CF);txt(name,P,P+34+30+sz*.9,sz,FG,{w:700,f:CF});
+    body('frente',P,260,(W-2*P)/2,640);body('costas',W/2,260,(W-2*P)/2,640);
+    line(930);
+    d.exs.slice(0,3).forEach((e,i)=>{const y=990+i*66,r=sh.loads?`${e.n} × ${e.reps}${e.load?' · '+fmt(r1(e.load))+' '+unit:''}`:`${e.n} séries`;
+      txt(r+(e.pr?'  ★':''),W-P,y,36,e.pr?GOLD:MUTE,{a:'right',w:e.pr?700:500});txt(cut(e.name,W-2*P-420,38),P,y,38,FG,{w:500})});
+    line(1200);
+    stat(d.mins+' min','tempo',P,1264,FG,64);stat(second[0],second[1],P+330,1264,FG,64);stat(d.sets+'','séries',P+720,1264,FG,64);
+  }else if(M==='rec'){
+    txt('DIA DE RECORDE',P,P+34+30+100*.9,100,FG,{w:700,f:CF});txt(s.routineName,P,P+34+30+100*.9+54,34,MUTE);
+    const n=d.ev.length;txt(String(n),P,640,380,GOLD,{w:700,f:CF});c.font=`700 380px ${CF}`;const nw=c.measureText(String(n)).width;
+    txt(n===1?'RECORDE':'RECORDES',P+nw+36,520,46,GOLD,{ls:5});txt('PESSOAIS',P+nw+36,578,46,GOLD,{ls:5});
+    d.ev.slice(0,3).forEach((v,i)=>{const y=730+i*76,val=sh.loads||v.k==='reps'?`${fmt(r1(v.v))}${unitOf(v.k)}`:'novo recorde';
+      txt(`▲ ${val}`,W-P,y,34,GOLD,{a:'right',w:700});txt(cut(v.name+' · '+PRS[v.k],W-2*P-250,34),P,y,36,FG,{w:500});line(y+26)});
+    body('frente',P,960,300,330);
+    stat(d.mins+' min','tempo',470,1040,FG,72);stat(second[0],second[1],470,1190,FG,72);
+  }else{
+    const sz=fit(name,W-2*P,150,28,CF);txt(name,P,P+34+40+sz*.9,sz,FG,{w:700,f:CF});
+    body('frente',P,360,(W-2*P)/2,1040);body('costas',W/2,360,(W-2*P)/2,1040);
+    const rows=[['tempo',d.mins+' min',FG],[second[1],second[0],FG],d.ev.length?['recordes',String(d.ev.length),GOLD]:['séries',d.sets+'',FG]];
+    rows.forEach(([l,v,col],i)=>{const y=1520+i*110;line(y-82);txt(l.toUpperCase(),P,y,30,col===GOLD?GOLD:MUTE,{ls:4});txt(v,W-P,y+6,84,col,{w:700,f:CF,a:'right'})});
+    if(sh.brand)txt('FORGE · TREINO DE MUSCULAÇÃO',W/2,H-60,24,MUTE,{a:'center',ls:4});
+  }
+}
+function shModal(){
+  const s=S.sessions.find(x=>x.id===sh.sid);if(!s)return;
+  const d=shareData(s),L=[['full','Completo'],['rec','Recordes'],['story','Stories']];if(sh.m==='rec'&&!d.ev.length)sh.m='full';
+  modal('Compartilhar resumo',`<div class="shm">${L.map(([k,t])=>`<button type="button" class="${sh.m===k?'on':''}" aria-pressed="${sh.m===k}" data-act="shM" data-a="${k}"${k==='rec'&&!d.ev.length?' disabled':''}>${t}</button>`).join('')}</div><canvas id="shc" class="shc" aria-label="Prévia da imagem do resumo"></canvas>
+  <label class="tgl"><span>Mostrar cargas</span><input type="checkbox" id="sh-loads"${sh.loads?' checked':''}></label><label class="tgl"><span>Mostrar nome do app</span><input type="checkbox" id="sh-brand"${sh.brand?' checked':''}></label>${btn('shSave','Salvar imagem','light')}`,'Compartilhar',()=>{shareNow();return false});
+  shDraw();
+}
+function shDraw(){const cv=$('#shc'),s=S.sessions.find(x=>x.id===sh.sid);if(cv&&s)drawShare(cv,s)}
+const shBlob=()=>new Promise(r=>{const cv=$('#shc');cv?cv.toBlob(r,'image/png'):r(null)});
+const shName=()=>{const s=S.sessions.find(x=>x.id===sh.sid);return`forge-treino-${new Date(s?s.start:Date.now()).toLocaleDateString('sv')}.png`};
+function shDownload(blob){const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=shName();document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Imagem salva.')}
+async function shareNow(){
+  const blob=await shBlob();if(!blob)return toast('Não foi possível gerar a imagem.');
+  const f=new File([blob],shName(),{type:'image/png'});
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:'Meu treino no FORGE'});return}catch(e){if(e&&e.name==='AbortError')return}}
+  shDownload(blob);
+}
 function endView({a}){
   const s=S.sessions.find(x=>x.id===a);if(!s)return views.progresso({a:'historico'});
   const ev=allEvents().filter(v=>v.sid===s.id),main=ev.find(v=>v.k==='load')||ev.find(v=>v.k==='e1')||ev[0],ids=new Set(s.ex.map(e=>e.exId)),sug=suggestions().filter(x=>ids.has(x.exId)&&x.session===s.id);
@@ -798,7 +873,7 @@ function endView({a}){
   ${stats([[Math.round((s.end-s.start)/60000),'minutos'],[eff(s),'séries efetivas'],[fmt(Math.round(vol(s))),S.settings.unit+' de volume']])}
   ${ev.length>1?`<h2>Todos os recordes deste treino</h2>${ev.map(prRow).join('')}`:''}
   ${sug.length?`<h2>Sugestões para a próxima</h2>${sug.map(sugCard).join('')}`:''}
-  ${btn('nav','Ver detalhes do treino','','sessao-'+s.id)}${btn('nav','Voltar ao início','light big','inicio')}</div>`;
+  ${btn('shOpen','Compartilhar resumo','',s.id)}${btn('nav','Ver detalhes do treino','','sessao-'+s.id)}${btn('nav','Voltar ao início','light big','inicio')}</div>`;
 }
 /* ---------- progresso: destaques ---------- */
 let rper=30,rex='';
@@ -1051,6 +1126,9 @@ function chgView({a}){
 }
 let dl=null;
 const acts={
+  shOpen:a=>{sh.sid=a;sh.m='full';shModal()},
+  shM:k=>{sh.m=k;shModal()},
+  shSave:async()=>{const b=await shBlob();b?shDownload(b):toast('Não foi possível gerar a imagem.')},
   chg:i=>{i=+i;if(!pend)return;pend.sel.has(i)?pend.sel.delete(i):pend.sel.add(i);render()},
   skipChg:()=>{const sid=pend?.sid;pend=null;go('fim-'+sid)},
   applyChg:()=>{if(!pend)return;const r=S.routines.find(x=>x.id===pend.rid),parts=[];
@@ -1165,6 +1243,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.id==='fg'){filter.group=t.value;list()}else if(t.id==='fe'){filter.equip=t.value;list()}else if(t.id==='pg'){pk.group=t.value;pickList()}else if(t.id==='pe'){pk.equip=t.value;pickList()}
   else if(t.id.startsWith('set-')){const k=t.id.slice(4);if(k==='bw'&&Number.isNaN(pn(t.value)))return toast('Peso inválido.');const lim={rest:[0,900],goal:[1,14],stall:[2,12],weight:[0,1]}[k];S.settings[k]=lim?Math.min(lim[1],Math.max(lim[0],+t.value||0)):k==='backupEvery'?(+t.value===7?7:14):k==='bw'?pn(t.value):k==='zero'?!!t.value:t.value;if(lim)t.value=String(S.settings[k]);save();toast('Ajuste salvo.')}
   else if(t.id.startsWith('h-')){hf[t.id.slice(2)]=t.value;histList()}
+  else if(t.id==='sh-loads'||t.id==='sh-brand'){sh[t.id==='sh-loads'?'loads':'brand']=t.checked;shDraw()}
   else if(t.id==='rex'){rex=t.value;render()}
   else if(t.id==='per'){per=t.value;render()}
   else if(t.id==='cmp'){cmp[t.dataset.a]=t.value;render()}
